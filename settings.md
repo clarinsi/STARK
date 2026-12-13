@@ -6,10 +6,11 @@ Below is a list of customizable settings that can be used to define the type of 
 |General | Tree specification | Tree restrictions | Statistics | Visualisation | Threshold |
 | --- | --- | --- | --- | --- |  --- | 
 | [input](#--input) | [node_type](#--node_type) | [size](#--size) | [association_measures](#--association_measures) | [example](#--example) | [max_lines](#--max_lines) |
-| [output](#--output) | [labeled](#--labeled) | [head](#--head) | [compare](#--compare) | [grew_match](#--grew_match) | [frequency_threshold](#--frequency_threshold) |
-|  | [label_subtypes](#--label_subtypes) | [ignored_labels](#--ignored_labels)| [complexity_measures](#--complexity_measures) | [depsearch](#--depsearch) | |
-|  | [fixed](#--fixed) | [allowed_labels](#--allowed_labels)  |  | [node_info](#--node_info) |  |
-|  |  |  [query](#--query)|  | [head_info](#--head_info) |  |
+| [output](#--output) | [labeled](#--labeled) | [depth_limit](#--depth_limit) | [compare](#--compare) | [grew_match](#--grew_match) | [frequency_threshold](#--frequency_threshold) |
+|  | [label_subtypes](#--label_subtypes) | [head](#--head) | [complexity_measures](#--complexity_measures) | [depsearch](#--depsearch) | |
+|  | [fixed](#--fixed) | [ignored_labels](#--ignored_labels) |  | [node_info](#--node_info) |  |
+|  |  | [allowed_labels](#--allowed_labels) |  | [head_info](#--head_info) |  |
+|  |  | [query](#--query) |  |  |  |
 
 
 
@@ -72,6 +73,15 @@ In contrast to the obligatory settings above specifying the criteria for definin
 **Value:** _\<integer number or range\>_
 
 The obligatory `--size` parameter allows the users to define the size of the trees to appear in the output file, i.e. the number of tokens (typically words) in the trees under investigation, which can either be specified as an integer number (e.g. _1, 2, 3_ … ) or a range (e.g. _2-15_). If you want to retrieve all possible trees regardless of size, set the maximum value to a very large number, e.g. _1-10000_.
+
+### `--depth_limit`
+**Value:** _\<integer number\>_
+
+The optional `--depth_limit` parameter defines how many levels below the head are described in the extracted trees: _0_ keeps only the head, _1_ the head and its direct dependents, _2_ also their dependents, etc. If the parameter is not set, the depth is unlimited.
+
+With [`--complete=yes`](advanced.md#--complete), deeper trees are not discarded but cut at the given depth. For example, the tree `the < (very < good) < cake` is described as `the < good < cake` when `depth_limit` is set to _1_. With `--complete=no`, where all possible subtrees are extracted, only subtrees that do not exceed the given depth are counted.
+
+Other settings and statistics, such as [`--size`](#--size) and [`--complexity_measures`](#--complexity_measures), apply to the tree after it has been cut. Note that the **Max depth** complexity measure counts the head as level 1, so trees extracted with `depth_limit` set to _1_ have a max depth of at most 2. A [`--query`](#--query) must not be deeper than the given limit.
 
 ### `--head`
 **Value:** _\<list of allowed head characteristics\>_

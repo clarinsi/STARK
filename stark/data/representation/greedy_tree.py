@@ -24,6 +24,9 @@ from stark.processing.filters import Filter
 class GreedyRepresentationTree(RepresentationTree):
     def __init__(self, node, children, filters):
         self.tree_size = children[0]
+        # complete trees are already cut during construction
+        if filters['depth_limit'] is not None and not filters['complete_tree_type']:
+            self.depth = max((child.depth + 1 for child in children[1]), default=0)
         if filters['node_order']:
             children_sorted = children[1]
         else:
