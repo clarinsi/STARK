@@ -55,6 +55,8 @@ def parse_args(args):
     parser.add_argument("--size", default=None, type=str, help="Size of trees displayed.")
     parser.add_argument("--processing_size", default=None, type=str, help="Limits the size of trees during processing.")
     parser.add_argument("--complete", default=None, type=str, help="Tree type.")
+    parser.add_argument("--depth_limit", default=None, type=int,
+                        help="Describes trees only down to this depth (0 = head, 1 = head and its direct dependents).")
     parser.add_argument("--labeled", default=None, type=str, help="Dependency type.")
     parser.add_argument("--fixed", default=None, type=str, help="Order of node.")
     parser.add_argument("--node_type", default=None, type=str, help="Type of node.")
@@ -151,6 +153,11 @@ def read_configs(config, args=EmptyNamespace()):
                             else 1) if not args.cpu_cores else args.cpu_cores
     configs['complete_tree_type'] = (config.getboolean('settings', 'complete') if not args.complete
                                      else args.complete == 'yes')
+    # 0 is a valid value (head only), None means unlimited
+    configs['depth_limit'] = (config.getint('settings', 'depth_limit', fallback=None)
+                              if args.depth_limit is None or args.depth_limit is False else args.depth_limit)
+    if configs['depth_limit'] is not None and configs['depth_limit'] < 0:
+        raise ValueError('`depth_limit` should not be negative!')
     configs['dependency_type'] = (config.getboolean('settings', 'labeled') if not args.labeled
                                   else args.labeled == 'yes')
     configs['node_order'] = (config.getboolean('settings', 'fixed') if not args.fixed else args.fixed == 'yes')

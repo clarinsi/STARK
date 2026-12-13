@@ -167,7 +167,7 @@ class Writer(object):
                 grew_nodes, grew_links = v['grew']
                 key_grew = self.get_grew(grew_nodes, grew_links, self.filters['node_types'], self.filters['node_order'],
                                          location_mapper, self.filters['dependency_type'],
-                                         self.filters['complete_tree_type'])
+                                         self.filters['complete_tree_type'], self.filters['depth_limit'])
                 row += [key_grew]
                 if corpus:
                     url = f'http://universal.grew.fr/?corpus={corpus}&request={urllib.parse.quote(key_grew)}'
@@ -311,7 +311,7 @@ class Writer(object):
                 '%.2f' % BIC, '%.2f' % log_ratio, OR, '%.2f' % diff]
 
     @staticmethod
-    def get_grew(nodes, links, node_types, node_order, location_mapper, dependency_type, complete):
+    def get_grew(nodes, links, node_types, node_order, location_mapper, dependency_type, complete, depth_limit=None):
         """
         Forms grew format for usage and comparison on external website.
         :param nodes:
@@ -321,6 +321,7 @@ class Writer(object):
         :param location_mapper:
         :param dependency_type:
         :param complete:
+        :param depth_limit:
         :return:
         """
         assert nodes
@@ -363,7 +364,14 @@ class Writer(object):
 
         if complete:
             without_statements = []
+            # links are ordered from the head down
+            depths = {location_mapper[nodes[0].location]: 0}
+            for parent, child in link_result:
+                depths[child] = depths[parent] + 1
             for i, key in enumerate(node_result.keys()):
+                # nodes at depth_limit may have further children
+                if depth_limit is not None and depths[key] >= depth_limit:
+                    continue
                 without_statements.append(f'without {{{key} -> X{i}}}')
 
             return grew + '} ' + ' '.join(without_statements)

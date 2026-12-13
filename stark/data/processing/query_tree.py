@@ -260,7 +260,7 @@ class QueryTree(Tree):
             partly_built_trees.extend(new_partly_built_trees)
             partly_built_trees_architecture_indices.extend(new_partly_built_trees_architecture_indices)
 
-        l_ordered_built_trees, unique_trees_architecture = [], []
+        l_ordered_built_trees, unique_keys = [], set()
 
         if built_trees:
             # sort 3 arrays by architecture indices
@@ -270,21 +270,8 @@ class QueryTree(Tree):
             # order outputs and erase duplicates
             for tree, tree_index in zip(temp_trees, temp_trees_index):
                 new_tree_index, new_tree = (list(t) for t in zip(*sorted(zip(tree_index, tree))))
-                is_unique = True
-                for unique_tree in unique_trees_architecture:
-                    already_in = True
-                    for part_i in range(len(unique_tree)):
-                        if (len(unique_tree[part_i]) != len(new_tree[part_i])
-                                or any(unique_tree[part_i][i_unique_part].get_order_key(filters) !=
-                                       new_tree[part_i][i_unique_part].get_order_key(filters)
-                                       for i_unique_part in range(len(unique_tree[part_i])))):
-                            already_in = False
-                            break
-                    if already_in:
-                        is_unique = False
-                        break
-
-                if is_unique:
-                    unique_trees_architecture.append(new_tree)
+                key = tuple(tuple(subtree.get_order_key(filters) for subtree in part) for part in new_tree)
+                if key not in unique_keys:
+                    unique_keys.add(key)
                     l_ordered_built_trees.append(new_tree)
         return l_ordered_built_trees

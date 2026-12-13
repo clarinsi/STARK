@@ -90,12 +90,31 @@ class GreedyTree(Tree):
 
         return combinations
 
-    def get_subtrees(self, filters):
+    def _get_cut_tree(self, depth, nodes, filters):
+        """
+        Builds complete tree of this node, described only down to given depth.
+        :param depth: Number of levels that are still described below this node.
+        :param nodes: Representation nodes of this node and its descendants, keyed by their index in a sentence.
+        :param filters:
+        :return: A list with the tree or an empty list when it does not pass processing filters.
+        """
+        combinations = [(1, [])]
+        if depth > 0:
+            for child in self.children:
+                child_active_trees = child._get_cut_tree(depth - 1, nodes, filters)
+                combinations = GreedyTree._merge_complete_combinations(combinations, child_active_trees, filters)
+        return [GreedyRepresentationTree(nodes[self.index], combination, filters) for combination in combinations]
+
+    def get_subtrees(self, filters, nodes=None):
         """
         A recursion that builds representation trees (representation_tree) and stores and collect them (trees).
         :param filters:
+        :param nodes: Representation nodes shared between cut trees of a sentence (only used with depth_limit).
         :return:
         """
+        depth_limit = filters['depth_limit']
+        cut_complete_trees = depth_limit is not None and filters['complete_tree_type']
+
         # a list that stores all trees
         trees = []
         # A tuple containing cumulative size of all children, coupled with a list of children combinations.
@@ -104,10 +123,24 @@ class GreedyTree(Tree):
         combinations = [(1, [])]
 
         node = RepresentationNode(self, self.index, filters['create_output_string_functs'])
+        if cut_complete_trees:
+            # cut trees of all ancestors reuse the same node
+            nodes = {} if nodes is None else nodes
+            nodes[self.index] = node
         for child in self.children:
-            child_active_trees, child_trees = child.get_subtrees(filters)
-            combinations = GreedyTree._merge_combinations(combinations, child_active_trees, filters)
+            child_active_trees, child_trees = child.get_subtrees(filters, nodes)
             trees.extend(child_trees)
+            if cut_complete_trees:
+                continue
+            if depth_limit is not None:
+                # deeper trees would exceed the limit when attached to this node
+                child_active_trees = [tree for tree in child_active_trees if tree.depth < depth_limit]
+            combinations = GreedyTree._merge_combinations(combinations, child_active_trees, filters)
+
+        if cut_complete_trees:
+            # depth is relative to the head of each tree, so cut trees of children can not be reused by their parent
+            trees.extend(self._get_cut_tree(depth_limit, nodes, filters))
+            return [], trees
 
         active_trees = []
         for combination in combinations:

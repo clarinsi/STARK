@@ -28,20 +28,23 @@ def add_node(tree):
         tree['children'] = [{}]
 
 
-def tree_grow(orig_tree):
+def tree_grow(orig_tree, depth_limit=None):
     """
     Walks over all nodes in tree and add a node to each possible node.
     :param orig_tree:
+    :param depth_limit: Number of levels that may still be added below this node (None means unlimited).
     :return:
     """
     new_trees = []
+    if depth_limit == 0:
+        return new_trees
     new_tree = copy.deepcopy(orig_tree)
     add_node(new_tree)
     new_trees.append(new_tree)
     if 'children' in orig_tree:
         children = []
         for child_tree in orig_tree['children']:
-            children.append(tree_grow(child_tree))
+            children.append(tree_grow(child_tree, None if depth_limit is None else depth_limit - 1))
         for i, child in enumerate(children):
             for child_res in child:
                 new_tree = copy.deepcopy(orig_tree)
@@ -81,18 +84,34 @@ def compare_trees(tree1, tree2):
     return True
 
 
-def create_ngrams_query_trees(n, trees):
+def mark_cutoff(query_tree, depth_limit):
+    """
+    Marks nodes at depth_limit, so that their children in a sentence do not count against completeness of a tree.
+    :param query_tree:
+    :param depth_limit:
+    :return:
+    """
+    if depth_limit < 0:
+        raise ValueError('Query is deeper than `depth_limit`!')
+    if depth_limit == 0:
+        query_tree['cutoff'] = True
+    for child in query_tree.get('children', []):
+        mark_cutoff(child, depth_limit - 1)
+
+
+def create_ngrams_query_trees(n, trees, depth_limit=None):
     """
     Forms unique ngram query trees.
     :param n:
     :param trees:
+    :param depth_limit:
     :return:
     """
     for i in range(n - 1):
         new_trees = []
         for tree in trees:
             # append new_tree only if it is not already inside
-            for new_tree in tree_grow(tree):
+            for new_tree in tree_grow(tree, depth_limit):
                 duplicate = False
                 for confirmed_new_tree in new_trees:
                     if compare_trees(new_tree, confirmed_new_tree):
@@ -251,11 +270,11 @@ def generate_query_trees(configs, filters):
     query_tree = []
     if filters['tree_size_range'][0] > 0:
         if len(filters['tree_size_range']) == 1:
-            query_tree = create_ngrams_query_trees(filters['tree_size_range'][0], [{}])
+            query_tree = create_ngrams_query_trees(filters['tree_size_range'][0], [{}], filters['depth_limit'])
         elif len(filters['tree_size_range']) == 2:
             query_tree = []
             for i in range(filters['tree_size_range'][0], filters['tree_size_range'][1] + 1):
-                query_tree.extend(create_ngrams_query_trees(i, [{}]))
+                query_tree.extend(create_ngrams_query_trees(i, [{}], filters['depth_limit']))
     else:
         if filters['tree_size_range'][0] == 0 and 'query' not in configs:
             raise ValueError('You should specify either tree_size or query!')
@@ -263,6 +282,10 @@ def generate_query_trees(configs, filters):
         query_tree = [decode_query('(' + query + ')', '')]
         if query_tree == [{}]:
             raise ValueError('Query is not formatted properly!')
+
+    if filters['depth_limit'] is not None:
+        for tree in query_tree:
+            mark_cutoff(tree, filters['depth_limit'])
 
     return query_tree
 

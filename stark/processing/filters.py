@@ -77,6 +77,7 @@ def read_filters(configs):
         'detailed_results_file': configs['detailed_results_file'],
         'annodoc': configs['annodoc_example_dir'],
         'complete_tree_type': configs['complete_tree_type'],
+        'depth_limit': configs.get('depth_limit'),
         'association_measures': configs['association_measures'],
         'complexity_measures': configs['complexity_measures'],
         'nodes_number': configs['nodes_number'],
@@ -155,7 +156,8 @@ class Filter(object):
         :param filters:
         :return:
         """
-        filter_passed = (not filters['complete_tree_type'] or (len(children) == 0 and 'children' not in query_tree) or
+        # nodes at depth_limit may have children in the sentence, they are just not part of the described tree
+        filter_passed = (not filters['complete_tree_type'] or 'cutoff' in query_tree or (len(children) == 0 and 'children' not in query_tree) or
                          ('children' in query_tree and len(children) == len(query_tree['children'])))
 
         # restrictions might not be in query tree when dealing with query counter and size

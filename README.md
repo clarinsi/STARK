@@ -66,6 +66,7 @@ Tree specification:
 
 Tree restrictions:
 -	`size`: number of nodes in the tree (integer or range, e.g. _2-10_)
+-	`depth_limit`: describes trees only down to the given depth (e.g. _1_ for the head and its direct dependents)
 -	`head`: predefined characteristics of the head node (e.g. _upos=NOUN_)
 -	`ignored_labels`: predefined list of dependency labels to be ignored when retrieving the trees (e.g. _punct_)
 -	`query`: predefined tree structure based on the DepSearch query language (e.g. _upos=VERB >obl upos=NOUN_).
